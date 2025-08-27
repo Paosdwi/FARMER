@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>田間調查表單</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .photo-option {
+            margin-bottom: 10px;
+        }
+        #photo-preview {
+            max-width: 200px;
+            display: none;
+            margin-top: 10px;
+        }
+        body { font-family: 'Noto Sans TC', sans-serif; }
+        .btn { transition: background-color 0.3s ease; }
+        .btn:hover { filter: brightness(90%); }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+    <div class="container mt-5 max-w-md mx-auto p-4">
+        <h2 class="text-2xl font-bold text-center text-green-600 mb-4">田間調查表單</h2>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="alert alert-success bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 mb-4 rounded">{{ messages[0] }}</div>
+            {% endif %}
+        {% endwith %}
+        <form method="POST" enctype="multipart/form-data" class="bg-white p-4 rounded-lg shadow">
+            <div class="mb-3">
+                <label for="applicant" class="form-label text-lg font-semibold">申請人 (果園單位)</label>
+                <input type="text" class="form-control w-full p-2 border rounded" id="applicant" name="applicant" required>
+            </div>
+            <div class="mb-3">
+                <label for="phone" class="form-label text-lg font-semibold">電話</label>
+                <input type="text" class="form-control w-full p-2 border rounded" id="phone" name="phone" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label text-lg font-semibold">GPS 經緯度 (自動獲取)</label>
+                <p>經度: <span id="gps-lat">未獲取</span></p>
+                <p>緯度: <span id="gps-lon">未獲取</span></p>
+                <input type="hidden" id="gps_lat" name="gps_lat" value="">
+                <input type="hidden" id="gps_lon" name="gps_lon" value="">
+            </div>
+            <div class="mb-3">
+                <label for="location" class="form-label text-lg font-semibold">位置 (縣市)</label>
+                <input type="text" class="form-control w-full p-2 border rounded" id="location" name="location" value="" readonly>
+            </div>
+            <div class="mb-3">
+                <label for="plant_name" class="form-label text-lg font-semibold">植物名稱</label>
+                <input type="text" class="form-control w-full p-2 border rounded" id="plant_name" name="plant_name" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label text-lg font-semibold">照片 (整株植物)</label>
+                <div class="photo-option">
+                    <input type="file" class="form-control w-full p-2 border rounded" id="photo_whole" name="photo_whole" accept="image/*" onchange="previewImage('photo_whole_preview', this)">
+                  <!--  <button type="button" class="btn btn-secondary bg-blue-500 text-white p-2 rounded-lg mt-2 text-lg" onclick="takePhoto('photo_whole')">直接拍照</button>-->
+                    <img id="photo_whole_preview" src="#" alt="預覽" class="photo-preview max-w-full h-auto rounded">
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label text-lg font-semibold">照片 (受影響區域)</label>
+                <div class="photo-option">
+                    <input type="file" class="form-control w-full p-2 border rounded" id="photo_affected" name="photo_affected" accept="image/*" onchange="previewImage('photo_affected_preview', this)">
+                    <!-- <button type="button" class="btn btn-secondary bg-blue-500 text-white p-2 rounded-lg mt-2 text-lg" onclick="takePhoto('photo_affected')">直接拍照</button>-->
+                    <img id="photo_affected_preview" src="#" alt="預覽" class="photo-preview max-w-full h-auto rounded">
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label text-lg font-semibold">照片 (損壞狀況)</label>
+                <div class="photo-option">
+                    <input type="file" class="form-control w-full p-2 border rounded" id="photo_condition" name="photo_condition" accept="image/*" onchange="previewImage('photo_condition_preview', this)">
+                   <!-- <button type="button" class="btn btn-secondary bg-blue-500 text-white p-2 rounded-lg mt-2 text-lg" onclick="takePhoto('photo_condition')">直接拍照</button>-->
+                    <img id="photo_condition_preview" src="#" alt="預覽" class="photo-preview max-w-full h-auto rounded">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary bg-blue-500 text-white p-4 rounded-lg w-full text-lg">提交</button>
+        </form>
+    </div>
+
+    <script>
+        // 自動填入 GPS 經緯度並更新縣市
+        function getLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        const lat = position.coords.latitude;
+                        const lon = position.coords.longitude;
+                        document.getElementById('gps-lat').textContent = lat.toFixed(4);
+                        document.getElementById('gps-lon').textContent = lon.toFixed(4);
+                        document.getElementById('gps_lat').value = lat;
+                        document.getElementById('gps_lon').value = lon;
+
+                        // 調用逆向地理編碼 API 獲取縣市
+                        fetch(`https://api.openweathermap.org/geo/1.0/reverse?lat=${lat}&lon=${lon}&limit=1&appid=4cfc391b51a8690e97b30b16f7132aef`)
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data && data.length > 0) {
+                                    const city = data[0].name;
+                                    document.getElementById('location').value = city;
+                                } else {
+                                    document.getElementById('location').value = '無法確定';
+                                }
+                            })
+                            .catch(error => {
+                                console.error('Geocoding Error:', error);
+                                document.getElementById('location').value = '無法確定';
+                            });
+                    },
+                    function(error) {
+                        console.error('GPS Error:', error);
+                        alert('無法獲取 GPS 位置，請檢查權限！');
+                        document.getElementById('gps_lat').value = '';
+                        document.getElementById('gps_lon').value = '';
+                        document.getElementById('location').value = '無法確定';
+                    }
+                );
+            } else {
+                alert('瀏覽器不支援 GPS 定位！');
+                document.getElementById('gps_lat').value = '';
+                document.getElementById('gps_lon').value = '';
+                document.getElementById('location').value = '無法確定';
+            }
+        }
+
+        // 拍照功能
+        function takePhoto(inputId) {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            input.capture = 'camera'; // 觸發相機（手機測試時有效）
+            input.onchange = function(event) {
+                const file = event.target.files[0];
+                if (file) {
+                    document.getElementById(inputId).files = event.target.files;
+                    previewImage(`${inputId}_preview`, event.target);
+                }
+            };
+            input.click();
+        }
+
+        // 預覽圖片
+        function previewImage(previewId, input) {
+            const preview = document.getElementById(previewId);
+            const file = input.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // 頁面載入時自動獲取定位
+        window.onload = getLocation;
+    </script>
+</body>
+</html>

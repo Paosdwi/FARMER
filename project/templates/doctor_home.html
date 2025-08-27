@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>植物醫生首頁</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Noto Sans TC', sans-serif; }
+        .btn { transition: background-color 0.3s ease; }
+        .btn:hover { filter: brightness(90%); }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+    <div class="max-w-md mx-auto p-4">
+        <h1 class="text-2xl font-bold text-center text-green-600 mb-4">Welcome, Plant Doctor!</h1>
+        <a href="{{ url_for('diagnosis_service') }}" class="btn bg-blue-500 text-white p-4 rounded-lg text-center text-lg block mb-4">Diagnosis Service</a>
+        <a href="{{ url_for('logout') }}" class="btn bg-red-500 text-white p-4 rounded-lg text-center text-lg block">登出</a>
+    </div>
+</body>
+</html>

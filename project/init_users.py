@@ -1,0 +1,10 @@
+import sqlite3
+conn = sqlite3.connect('agri_diagnosis.db')
+c = conn.cursor()
+c.execute("INSERT INTO users (username, password, role) VALUES (?, ?, ?)", ('farmer1', 'password123', 'farmer'))
+c.execute("INSERT INTO users (username, password, role) VALUES (?, ?, ?)", ('doctor1', 'password123', 'doctor'))
+c.execute("INSERT INTO users (username, password, role) VALUES (?, ?, ?)", ('farmer2', 'password123', 'farmer'))
+c.execute("INSERT INTO users (username, password, role) VALUES (?, ?, ?)", ('doctor2', 'password123', 'doctor'))
+conn.commit()
+conn.close()
+print("Test users added successfully!")
